@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: erp-backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: erp-backend
+  template:
+    metadata:
+      labels:
+        app: erp-backend
+    spec:
+      containers:
+      - name: erp-backend
+        image: erp-backend:latest
+        ports:
+        - containerPort: 3002
+        env:
+        - name: PORT
+          value: "3002"
+        - name: DB_TYPE
+          value: "postgres"
+        - name: DB_HOST
+          valueFrom:
+            secretKeyRef:
+              name: erp-db-secret
+              key: host
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: erp-db-secret
+              key: username
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: erp-db-secret
+              key: password
+        - name: DB_NAME
+          valueFrom:
+            secretKeyRef:
+              name: erp-db-secret
+              key: database
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: erp-jwt-secret
+              key: secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: erp-backend-service
+spec:
+  selector:
+    app: erp-backend
+  ports:
+    - protocol: TCP
+      port: 3002
+      targetPort: 3002
+  type: LoadBalancer
+---
+# kubectl create secret generic erp-db-secret \
+#   --from-literal=host=<postgres-host> \
+#   --from-literal=username=erp_user \
+#   --from-literal=password=<password> \
+#   --from-literal=database=erp_db
+# kubectl create secret generic erp-jwt-secret \
+#   --from-literal=secret=<jwt-secret>
